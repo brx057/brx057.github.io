@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /*
-  quemadas-subir — cifra las carpetas de fotos/videos y arma la carpeta quemadas/ de la página.
+  quemadas-subir — cifra las carpetas de fotos/videos/textos y arma la carpeta quemadas/ de la página.
   Uso:  quemadas-subir [origen] [destino]
     origen   carpeta con subcarpetas (cada subcarpeta = un botón). Por defecto:
              /storage/emulated/0/Download/miperfil/memes2.1
@@ -9,6 +9,8 @@
   Si una carpeta trae SUBCARPETAS adentro, esa carpeta sale dorada y primero en la lista,
   y para ver lo de adentro pide una SEGUNDA contraseña (se guarda en quemadas/oro/).
   Contraseña 1: quemadas-clave   |   Contraseña 2: quemadas-clave2
+  Archivos .txt: se cifran igual que las fotos. En la página salen como un cuadro con el nombre del archivo
+  (sin el .txt) y al tocarlo se abre el texto. Máximo 1 MB por texto; se guardan siempre como UTF-8.
   Lo que no cambió no se vuelve a cifrar. Necesita quemadas-lib.js al lado. Sin dependencias: solo Node.
 */
 const fs = require('fs');
@@ -25,7 +27,9 @@ const TYPES = {
   '.webp': ['img', 'image/webp'], '.avif': ['img', 'image/avif'],
   '.mp4': ['vid', 'video/mp4'], '.m4v': ['vid', 'video/mp4'], '.webm': ['vid', 'video/webm'],
   '.mov': ['vid', 'video/quicktime'],
+  '.txt': ['txt', 'text/plain'],
 };
+const MAX_TXT = 1024 * 1024; /* 1 MB de texto ya convertido a UTF-8 */
 const col = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
 
 /* ---------- leer el origen: cada subcarpeta es un botón ---------- */
@@ -33,13 +37,36 @@ const clip = (n) => Array.from(n).slice(0, 80).join('');
 const visible = (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((x) => !x.name.startsWith('.'));
 const byName = (a, b) => col.compare(a.name, b.name);
 
+/* un .txt se guarda siempre como UTF-8 con saltos de línea \n (acepta UTF-8, UTF-8 con BOM, UTF-16 y el ANSI de Windows) */
+function readTxt(file) {
+  const b = fs.readFileSync(file);
+  let s;
+  if (b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) s = b.subarray(3).toString('utf8');
+  else if (b[0] === 0xff && b[1] === 0xfe) s = b.subarray(2, b.length - ((b.length - 2) % 2)).toString('utf16le');
+  else if (b[0] === 0xfe && b[1] === 0xff) s = Buffer.from(b.subarray(2, b.length - ((b.length - 2) % 2))).swap16().toString('utf16le');
+  else {
+    s = b.toString('utf8');
+    if (s.includes('\ufffd')) {
+      try { s = new TextDecoder('windows-1252').decode(b); } catch (e) { s = b.toString('latin1'); }
+    }
+  }
+  return Buffer.from(s.replace(/\r\n?/g, '\n').replace(/\u0000/g, ''), 'utf8');
+}
+const txtName = (fileName) => clip(path.basename(fileName, path.extname(fileName)).normalize('NFC').trim()) || 'texto';
+
 function filesOf(dir, label, skipped) {
   const files = [];
   const inner = visible(dir);
   for (const f of inner.filter((x) => x.isFile()).sort(byName)) {
     const t = TYPES[path.extname(f.name).toLowerCase()];
-    if (t) files.push({ p: path.join(dir, f.name), t: t[0], m: t[1] });
-    else skipped.push(label + '/' + f.name);
+    if (!t) { skipped.push(label + '/' + f.name); continue; }
+    const full = path.join(dir, f.name);
+    if (t[0] !== 'txt') { files.push({ p: full, t: t[0], m: t[1] }); continue; }
+    if (fs.statSync(full).size > 2 * MAX_TXT + 4) { skipped.push(label + '/' + f.name + ' (texto de más de 1 MB)'); continue; }
+    const buf = readTxt(full);
+    if (buf.length > MAX_TXT) skipped.push(label + '/' + f.name + ' (texto de más de 1 MB)');
+    else if (!buf.toString('utf8').trim()) skipped.push(label + '/' + f.name + ' (texto vacío)');
+    else files.push({ p: full, t: 'txt', m: t[1], n: txtName(f.name), buf });
   }
   return { files, inner };
 }
@@ -126,7 +153,7 @@ function syncVault(v, groups) {
   let fresh = 0;
   for (const gr of groups) {
     for (const f of gr.files) {
-      const data = fs.readFileSync(f.p);
+      const data = f.buf || fs.readFileSync(f.p);
       const h = q.sha256(data);
       let name = known.get(h + '|' + f.t + '|' + f.m);
       if (!name) {
@@ -139,6 +166,7 @@ function syncVault(v, groups) {
       }
       const it = { f: name, t: f.t, m: f.m, d: gr.d };
       if (gr.g !== undefined) it.g = gr.g;
+      if (f.n !== undefined) it.n = f.n; /* nombre que se muestra (solo textos), va dentro del índice cifrado */
       it.h = h;
       items.push(it);
     }
