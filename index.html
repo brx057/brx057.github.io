@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
 <title>brx'</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-o78A0zQ2qWdZLH/SH6EA82YoXQNARf7ZuXU3pVxGR9I=' 'sha256-XHl9oOJNh/1BS8MGYJ6qU20WVqp3h/NcdhAc+f7QmG8=' 'sha256-ceiF9+oGHklT5Fx2jlZM2AiwkTtSjvZVpJt5lrZHRt4=' 'sha256-Uyz1Kxb7PhPuTO31AvjNyNk9x2jdbi6Bkr3047N279k='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
@@ -455,6 +455,10 @@ section.quemadas::before{content:"";display:block;height:1px;margin:0 auto 34px;
   #qs[data-d="1"]>.qtx{animation-name:qinr}
   #qs[data-d="-1"]>.qtx{animation-name:qinl}
 }
+
+/* teclado: nunca dejar zonas blancas ni mover la pantalla de contraseña */
+html{background:#050203;color-scheme:dark}
+#qgate,#qgate2{justify-content:flex-start;padding-top:min(3vh,28px);gap:12px;overflow-y:auto}
 </style>
 </head>
 <body>
