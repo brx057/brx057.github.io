@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
 <title>brx'</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-o78A0zQ2qWdZLH/SH6EA82YoXQNARf7ZuXU3pVxGR9I=' 'sha256-XHl9oOJNh/1BS8MGYJ6qU20WVqp3h/NcdhAc+f7QmG8=' 'sha256-ceiF9+oGHklT5Fx2jlZM2AiwkTtSjvZVpJt5lrZHRt4=' 'sha256-Uyz1Kxb7PhPuTO31AvjNyNk9x2jdbi6Bkr3047N279k='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-o78A0zQ2qWdZLH/SH6EA82YoXQNARf7ZuXU3pVxGR9I=' 'sha256-XHl9oOJNh/1BS8MGYJ6qU20WVqp3h/NcdhAc+f7QmG8=' 'sha256-ceiF9+oGHklT5Fx2jlZM2AiwkTtSjvZVpJt5lrZHRt4=' 'sha256-4mVIfGRz714JvmbyfFIAT2Iqh6JrqeCHpZxRcLENtGg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#050203">
 <meta property="og:type" content="website">
@@ -446,6 +446,10 @@ section.quemadas::before{content:"";display:block;height:1px;margin:0 auto 34px;
 .qtp{position:relative;flex:none}
 .qtc{position:absolute;left:0;width:100%}
 #qs .qtc canvas{display:block;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none;-webkit-user-drag:none;user-drag:none}
+/* fondo de los .txt: la imagen fondo.png detrás del texto */
+#qv.txtmode{background:#000 url(fondo.png) center/cover no-repeat}
+/* título de la galería (QUEMADAS o el nombre de la carpeta) */
+#qtitle{display:inline-block;max-width:calc(100vw - 210px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 #qv.txtmode .qnav{top:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:none;width:48px;height:48px;background:rgba(0,0,0,.72)}
 #qv.txtmode .qnav:active{transform:scale(.92)}
 #qv.txtmode .qprev.off{transform:translateX(-16px) scale(.85)}
@@ -499,7 +503,7 @@ html{background:#050203;color-scheme:dark}
 
 <div id="qm" role="dialog" aria-modal="true" aria-label="QUEMADAS">
   <div class="qbar">
-    <div><b>QUEMADAS</b><small id="qcount"></small></div>
+    <div><b id="qtitle">QUEMADAS</b><small id="qcount"></small></div>
     <button type="button" class="qx" id="qclose" aria-label="cerrar">✕</button>
   </div>
   <div id="qgate">
@@ -607,7 +611,7 @@ html{background:#050203;color-scheme:dark}
   var qm=$('qm'),qg=$('qg'),qv=$('qv'),qs=$('qs'),qc=$('qc'),qcount=$('qcount'),
       qpw=$('qpw'),qerr=$('qerr'),qgo=$('qgo'),qclose=$('qclose'),
       qpw2=$('qpw2'),qerr2=$('qerr2'),qgo2=$('qgo2'),
-      qgate=$('qgate'),qgate2=$('qgate2'),qprog=$('qprog'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches,
+      qtitle=$('qtitle'),qgate=$('qgate'),qgate2=$('qgate2'),qprog=$('qprog'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches,
       OK=/^[0-9a-f]{32}\.bin$/,MT=/^(image|video)\/[a-z0-9.+-]+$/i;
   function nm(v){return typeof v==='string'&&v.length>0&&v.length<=160}
   function okT(it){ /* tipos admitidos: img, vid y txt, cada uno con su tipo MIME */
@@ -849,6 +853,7 @@ html{background:#050203;color-scheme:dark}
     qgate2.classList.remove('ok','bad','busy','shake');qgo2.classList.remove('loading');
     qpw2.value='';setErr(qerr2,'');
     clearBox(qg);qcount.textContent='';
+    qtitle.textContent=t?t.n:'QUEMADAS';
     qclose.textContent=inside?'‹':'✕';qclose.setAttribute('aria-label',inside?'atrás':'cerrar');
     if(!t){
       if(folders||locked.length){
@@ -1112,6 +1117,7 @@ html{background:#050203;color-scheme:dark}
     killVid();killTx();clearBox(qs);snap(qv);qv.classList.remove('txtmode','goldv');
     if(io){io.disconnect();io=null}
     clearBox(qg);qg.classList.remove('qfolders');qcount.textContent='';
+    qtitle.textContent='QUEMADAS';
     qclose.textContent='✕';qclose.setAttribute('aria-label','cerrar');
     qm.classList.remove('unlocked','gate2','goldmode');
     [qgate,qgate2].forEach(function(bx){bx.classList.remove('ok','bad','busy','shake')});
